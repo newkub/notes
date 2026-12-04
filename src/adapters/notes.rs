@@ -1,6 +1,9 @@
-//! Notes store — markdown notes under `<root>/.tui/notes/*.md`.
+//! Notes store — markdown notes under `<data-dir>/notes/*.md`.
 
 use std::path::{Path, PathBuf};
+
+use crate::application::ports::NotesOps;
+use crate::application::validate;
 
 /// One note file.
 #[derive(Debug, Clone)]
@@ -20,12 +23,18 @@ pub struct NoteStore {
 }
 
 impl NoteStore {
-    /// Open `<root>/.tui/notes`, creating it.
+    /// Open `<data-dir>/notes`, creating it.
     #[must_use]
-    pub fn load(root: &Path) -> Self {
-        let dir = crate::application::paths::tui_dir(root).join("notes");
+    pub fn load(data_dir: &Path) -> Self {
+        let dir = crate::application::paths::notes_dir(data_dir);
         let _ = std::fs::create_dir_all(&dir);
         Self { dir }
+    }
+
+    /// Directory this store manages.
+    #[must_use]
+    pub fn dir(&self) -> &Path {
+        &self.dir
     }
 
     /// List `.md` notes sorted by name.
@@ -35,7 +44,7 @@ impl NoteStore {
         if let Ok(rd) = std::fs::read_dir(&self.dir) {
             for e in rd.filter_map(std::result::Result::ok) {
                 let p = e.path();
-                let is_md = p.extension().map(|x| x == "md").unwrap_or(false);
+                let is_md = p.extension().is_some_and(|x| x == "md");
                 if p.is_file() && is_md {
                     out.push(Note {
                         name: p
@@ -48,7 +57,7 @@ impl NoteStore {
                 }
             }
         }
-        out.sort_by(|a, b| a.name.cmp(&b.name));
+        out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
         out
     }
 
@@ -63,7 +72,7 @@ impl NoteStore {
             .unwrap_or_default()
     }
 
-    /// Create a note; returns its path.
+    /// Create a note; returns its path. Seeds `# <name>` heading.
     pub fn create(&self, name: &str) -> PathBuf {
         let safe = name.replace(['/', '\\', ':', '*', '?', '"', '<', '>', '|'], "_");
         let path = self.dir.join(format!("{safe}.md"));
@@ -73,13 +82,24 @@ impl NoteStore {
         path
     }
 
+    /// Resolve a note by display name or file stem → path (case-insensitive).
+    #[must_use]
+    pub fn find(&self, name: &str) -> Option<PathBuf> {
+        let want = name.trim().to_lowercase();
+        let want = want.strip_suffix(".md").unwrap_or(&want).to_string();
+        self.list()
+            .into_iter()
+            .find(|n| n.name.to_lowercase() == want)
+            .map(|n| n.path)
+    }
+
     /// Delete a note file.
     pub fn delete(&self, note: &Note) -> std::io::Result<()> {
         std::fs::remove_file(&note.path)
     }
 }
 
-impl crate::application::ports::NotesOps for NoteStore {
+impl NotesOps for NoteStore {
     fn list(&self) -> Vec<(String, PathBuf, u64)> {
         self.list()
             .into_iter()
@@ -103,4 +123,12 @@ impl crate::application::ports::NotesOps for NoteStore {
     fn delete(&self, path: &Path) -> std::io::Result<()> {
         std::fs::remove_file(path)
     }
+    fn exists(&self, name: &str) -> bool {
+        self.find(name).is_some()
+    }
+}
+
+/// Create a validated note name for `create` (used by the CLI).
+pub fn validated_name(raw: &str) -> Result<String, String> {
+    validate::name(raw)
 }

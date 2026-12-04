@@ -1,9 +1,10 @@
-//! # `tui`
+//! # `cli-notes`
 //!
-//! Terminal file manager built with [`ratatui`] and the shared
-//! [`ratatui-ui`] design system. Follows Clean Architecture:
-//! `domain` (pure models/operations) → `application` (use cases + ports) →
-//! `adapters` (filesystem/preview/system) → `presentation` (TUI).
+//! Standalone markdown-notes tool: interactive ratatui TUI (default) plus
+//! non-interactive subcommands (`list`/`new`/`read`/`search`/`delete`/
+//! `export`). Follows Clean Architecture: `domain` (pure helpers) →
+//! `application` (use cases + ports) → `adapters` (fs-backed stores) →
+//! `presentation` (TUI) / `cli` (binary arg parsing).
 //!
 //! [`ratatui`]: https://docs.rs/ratatui
 

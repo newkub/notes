@@ -1,217 +1,162 @@
-//! Render pass — frame layout, chrome (header/status/hints/input), overlays.
-//! Pane bodies live in `panes.rs`.
+//! Frame rendering for the notes TUI.
 
 use ratatui::layout::{Constraint, Direction, Layout, Rect};
-use ratatui::text::Line;
+use ratatui::style::{Modifier, Style};
+use ratatui::text::{Line, Span};
 use ratatui::widgets::{Paragraph, Widget};
 use ratatui::Frame;
-use ratatui_ui::{Breadcrumbs, StatusBar};
+use ratatui_ui::{MarkdownBlock, Panel};
 
-use super::app::{FilesTuiApp, Mode};
-use super::meta;
+use super::app::{Mode, NotesApp};
+use super::theme::selection_bg;
 
-impl FilesTuiApp {
-    /// Draw the whole UI into `frame`.
-    pub(crate) fn render(&mut self, frame: &mut Frame<'_>) {
+impl NotesApp {
+    /// Draw the whole frame.
+    pub fn render(&mut self, frame: &mut Frame<'_>) {
         let area = frame.area();
-        self.mouse_zones.clear();
-        self.refresh_tree_rows();
-        self.update_preview();
-
-        let has_input = !matches!(
-            self.mode,
-            Mode::Normal | Mode::Palette | Mode::FilePick | Mode::TaskPick
+        frame.render_widget(
+            Paragraph::new("").style(Style::new().bg(self.theme.bg)),
+            area,
         );
-        let show_tabs = self.settings.get("ui.tab_bar", "on") == "on";
-        // Footer defaults off — live info lives in Settings › Info.
-        let show_footer = self.settings.get("ui.footer", "off") == "on";
-        let mut v = Vec::new();
-        if show_tabs {
-            v.push(Constraint::Length(1)); // tab bar
-        }
-        v.push(Constraint::Length(1)); // header
-        v.push(Constraint::Min(0));
-        if has_input {
-            v.push(Constraint::Length(1));
-        }
-        if show_footer {
-            v.extend([Constraint::Length(1), Constraint::Length(1)]);
-        }
-        let cols = Layout::default()
+
+        let rows = Layout::default()
             .direction(Direction::Vertical)
-            .constraints(v)
+            .constraints([Constraint::Length(1), Constraint::Min(0), Constraint::Length(1)])
             .split(area);
 
-        let mut idx = 0;
-        let tabs_area = show_tabs.then(|| {
-            let a = cols[idx];
-            idx += 1;
-            a
-        });
-        let header = cols[idx];
-        idx += 1;
-        let body = cols[idx];
-        idx += 1;
-        let input_area = if has_input {
-            let a = cols[idx];
-            idx += 1;
-            Some(a)
-        } else {
-            None
-        };
-        let (status_area, hint_area) = if show_footer {
-            (Some(cols[idx]), Some(cols[idx + 1]))
-        } else {
-            (None, None)
-        };
+        self.render_header(rows[0], frame);
+        self.render_body(rows[1], frame);
+        self.render_footer(rows[2], frame);
 
-        if let Some(a) = tabs_area {
-            self.render_tabs(a, frame);
+        if self.mode == Mode::ConfirmDelete {
+            self.render_confirm(frame);
         }
-        self.render_header(header, frame);
-        self.render_body(body, frame);
-        if let Some(a) = input_area {
-            self.render_input(a, frame);
-        }
-        if let Some(a) = status_area {
-            self.render_status(a, frame);
-        }
-        if let Some(a) = hint_area {
-            self.render_hint(a, frame);
-        }
-        self.render_overlays(area, frame);
     }
 
-    fn render_tabs(&mut self, area: Rect, frame: &mut Frame<'_>) {
-        // Icon glyphs — Material Icons / Nerd Font PUA (see AGENTS.md).
-        const ICONS: [&str; 8] = [
-            "\u{f07b}", // files — file-tree
-            "\u{e0b6}", // git — source-branch
-            "\u{f06c}", // agents — robot
-            "\u{e85d}", // tasks — checkbox-marked
-            "\u{e9f4}", // github — github
-            "\u{f15c}", // notes — note-text
-            "\u{e869}", // tools — toolbox
-            "\u{e8b8}", // settings — cog
-        ];
-        let mut spans = vec![];
-        let mut x = area.x;
-        for (i, (view, name)) in meta::TABS.iter().enumerate() {
-            if i > 0 {
-                spans.push(ratatui::text::Span::styled("│", self.theme.muted_style()));
-                x += 1;
-            }
-            let label = format!("{} {} {}", ICONS[i], i + 1, name);
-            let w = (label.chars().count() + 2) as u16;
-            let tab_area = Rect::new(x, area.y, w.min(area.right().saturating_sub(x)), 1);
-            self.mouse_zones.push(super::state::MouseZone {
-                area: tab_area,
-                kind: super::state::ZoneKind::Tab(i),
-            });
-            let active = self.view == *view;
-            spans.push(ratatui::text::Span::styled(
-                format!(" {label} "),
-                if active {
-                    self.theme
-                        .primary_style()
-                        .add_modifier(ratatui::style::Modifier::BOLD)
-                } else {
-                    self.theme.muted_style()
-                },
-            ));
-            x += w;
-        }
-        Paragraph::new(Line::from(spans)).render(area, frame.buffer_mut());
-    }
-
+    /// `cli-notes — <data-dir>` title line.
     fn render_header(&self, area: Rect, frame: &mut Frame<'_>) {
-        let crumbs = Breadcrumbs::new(&self.theme)
-            .segments(meta::breadcrumb_segments(self.uc.cwd()))
-            .separator(" › ");
-        crumbs.render(area, frame.buffer_mut());
-    }
-
-    fn render_input(&self, area: Rect, frame: &mut Frame<'_>) {
-        let prompt = match &self.mode {
-            Mode::Filter => "/ ",
-            Mode::Rename => "rename: ",
-            Mode::BatchRename => "rename {name}/{stem}/{ext}/{n}: ",
-            Mode::New(true) => "new dir: ",
-            Mode::New(false) => "new file: ",
-            Mode::GitCommit => "commit: ",
-            Mode::AgentChat => "msg: ",
-            Mode::TaskNew => "new: ",
-            Mode::NoteNew => "note: ",
-            _ => "",
-        };
+        let title = format!(" cli-notes · {} ", self.data_dir.display());
         let line = Line::from(vec![
-            ratatui::text::Span::styled(prompt.to_string(), self.theme.primary_style()),
-            ratatui::text::Span::raw(self.input.clone()),
-            ratatui::text::Span::styled("█", self.theme.primary_style()),
+            Span::styled(title, self.theme.primary_style()),
+            Span::styled(
+                format!(" {} note{} ", self.notes.len(), if self.notes.len() == 1 { "" } else { "s" }),
+                self.theme.muted_style(),
+            ),
         ]);
         Paragraph::new(line).render(area, frame.buffer_mut());
     }
 
-    fn render_status(&self, area: Rect, frame: &mut Frame<'_>) {
-        let visible = self.uc.visible().len();
-        let total = self.uc.entries().len();
-        let sort = meta::sort_label(self.uc.sort().by, self.uc.sort().order);
-        let hidden = if self.uc.show_hidden() {
-            ""
+    /// Notes list | markdown content.
+    fn render_body(&mut self, area: Rect, frame: &mut Frame<'_>) {
+        let cols = Layout::default()
+            .direction(Direction::Horizontal)
+            .constraints([Constraint::Length(28), Constraint::Min(0)])
+            .split(area);
+
+        // --- left: note list ---
+        let title = if self.filter.is_empty() {
+            " Notes ".to_string()
         } else {
-            " · hidden off"
+            format!(" Notes /{} ", self.filter)
         };
-        let clip = if self.uc.clipboard_len() > 0 {
-            if self.uc.clipboard_cut() {
-                " · cut"
-            } else {
-                " · yanked"
-            }
+        let block = Panel::new(&self.theme).title(title).into_block();
+        let inner = block.inner(cols[0]);
+        block.render(cols[0], frame.buffer_mut());
+        let rows = self.rows();
+        let lines: Vec<Line<'static>> = rows
+            .iter()
+            .enumerate()
+            .map(|(i, n)| {
+                let sel = i == self.sel && !self.focus_content;
+                let style = if sel {
+                    Style::new().bg(selection_bg()).add_modifier(Modifier::BOLD)
+                } else {
+                    self.theme.fg_style()
+                };
+                Line::from(vec![
+                    Span::styled(if sel { "● " } else { "  " }, self.theme.primary_style()),
+                    Span::styled(format!("{} ", n.0), style),
+                    Span::styled(
+                        crate::domain::format_size(n.2),
+                        self.theme.muted_style(),
+                    ),
+                ])
+            })
+            .collect();
+        Paragraph::new(ratatui::text::Text::from(lines)).render(inner, frame.buffer_mut());
+
+        // --- right: markdown content ---
+        self.content_area = Some(cols[1]);
+        let block = Panel::new(&self.theme)
+            .title(format!(
+                " {} · j/k move · / filter · n new · d del · e edit · E export · q quit ",
+                rows.get(self.sel)
+                    .map(|n| n.0.as_str())
+                    .unwrap_or("—")
+            ))
+            .into_block();
+        let inner = block.inner(cols[1]);
+        block.render(cols[1], frame.buffer_mut());
+        if let Some(n) = rows.get(self.sel) {
+            let content = self.uc.read(&n.1);
+            let text = MarkdownBlock::new(&self.theme).content(&content).into_text();
+            Paragraph::new(text)
+                .scroll((self.scroll, 0))
+                .render(inner, frame.buffer_mut());
         } else {
-            ""
-        };
-        let left = Line::raw(format!(
-            "{total} items ({visible} shown) · sort: {sort}{hidden}{clip}"
-        ));
-        let busy = self.agent_rx.is_some()
-            || self.git_job_rx.is_some()
-            || self.tools_rx.is_some()
-            || self.gh_rx.is_some()
-            || self.ask_busy;
-        let spinner = if busy { "◌ " } else { "" };
-        let approvals = if self.agent_approvals.is_empty() {
-            String::new()
-        } else {
-            format!("⚑{} ", self.agent_approvals.len())
-        };
-        let right = Line::raw(format!("{spinner}{approvals}{}", self.uc.cwd().display()));
-        StatusBar::new(left, &self.theme)
-            .right(right)
-            .render(area, frame.buffer_mut());
+            Paragraph::new("(no notes — press n to create)")
+                .style(Style::new().fg(self.theme.muted))
+                .render(inner, frame.buffer_mut());
+        }
     }
-    fn update_preview(&mut self) {
-        let target = self.preview_target();
-        let path = target.as_ref().map(|e| e.path.clone());
-        if path == self.preview_path {
-            return;
-        }
-        self.preview_path = path.clone();
-        if let Some(p) = &path {
-            if self.settings.get("lsp.enabled", "on") == "on" {
-                self.lsp.open_file(p);
-            }
-            self.file_git_detail = self.compute_git_detail(p);
-            self.file_blame = self.compute_blame(p);
-        } else {
-            self.file_git_detail = None;
-            self.file_blame = Vec::new();
-        }
-        self.preview = target
-            .as_ref()
-            .map(|e| self.uc.preview_entry(e))
-            .unwrap_or_else(|| self.uc.preview_selected())
-            .ok();
-        self.code_text = self.compute_code_text();
-        self.preview_scroll = 0;
+
+    /// Status/footer line — mode prompt or last message.
+    fn render_footer(&self, area: Rect, frame: &mut Frame<'_>) {
+        let line = match self.mode {
+            Mode::Filter => Line::from(vec![
+                Span::styled(" filter: ", self.theme.primary_style()),
+                Span::raw(self.input.clone()),
+                Span::styled("  (Enter ok · Esc clear)", self.theme.muted_style()),
+            ]),
+            Mode::New => Line::from(vec![
+                Span::styled(" new note: ", self.theme.primary_style()),
+                Span::raw(self.input.clone()),
+                Span::styled("  (Enter create · Esc cancel)", self.theme.muted_style()),
+            ]),
+            Mode::ConfirmDelete => Line::from(Span::styled(
+                " delete selected note? y/n",
+                self.theme.warning_style(),
+            )),
+            Mode::Normal => Line::from(Span::styled(
+                if self.message.is_empty() {
+                    format!(" {} ", self.data_dir.join("notes").display())
+                } else {
+                    format!(" {} ", self.message)
+                },
+                self.theme.muted_style(),
+            )),
+        };
+        Paragraph::new(line).render(area, frame.buffer_mut());
+    }
+
+    /// Centered delete-confirmation popup.
+    fn render_confirm(&self, frame: &mut Frame<'_>) {
+        let Some(n) = self.selected() else { return };
+        let text = format!("Delete note \"{}\"?", n.0);
+        let w = (text.chars().count() as u16 + 8).min(frame.area().width.saturating_sub(4));
+        let h = 5u16;
+        let area = Rect {
+            x: frame.area().width.saturating_sub(w) / 2,
+            y: frame.area().height.saturating_sub(h) / 2,
+            width: w,
+            height: h,
+        };
+        let block = Panel::new(&self.theme)
+            .title(" confirm ")
+            .highlight(true, &self.theme)
+            .into_block();
+        let inner = block.inner(area);
+        block.render(area, frame.buffer_mut());
+        Paragraph::new(text).render(inner, frame.buffer_mut());
     }
 }

@@ -1,29 +1,50 @@
-//! Central store location — single source for the `.tui/` state dir.
-//! Config override: `TUI_DIR` env var or `[store] dir` in `.tui.toml`.
+//! Data-dir resolution — single source for where cli-notes stores state.
+//!
+//! Priority: explicit `--data-dir` > `CLI_NOTES_HOME` env > `~/cli-notes`.
+//! Notes live in `<data-dir>/notes/*.md`, settings in
+//! `<data-dir>/settings.json`, exports in `<data-dir>/exports/`.
 
 use std::path::{Path, PathBuf};
 
-/// Resolve the state dir for `root`: env `TUI_DIR` > `.tui.toml [store] dir`
-/// > default `.tui`.
-pub fn tui_dir(root: &Path) -> PathBuf {
-    if let Ok(d) = std::env::var("TUI_DIR") {
+/// Resolve the data dir. `flag` is the `--data-dir` CLI value (if any).
+#[must_use]
+pub fn data_dir(flag: Option<&Path>) -> PathBuf {
+    if let Some(d) = flag {
+        if !d.as_os_str().is_empty() {
+            return d.to_path_buf();
+        }
+    }
+    if let Ok(d) = std::env::var("CLI_NOTES_HOME") {
         if !d.trim().is_empty() {
             return PathBuf::from(d);
         }
     }
-    let toml = root.join(".tui.toml");
-    if let Ok(text) = std::fs::read_to_string(&toml) {
-        for line in text.lines() {
-            let t = line.trim();
-            if let Some(v) = t.strip_prefix("dir") {
-                if let Some(val) = v.trim_start().strip_prefix('=') {
-                    let val = val.trim().trim_matches('"').trim_matches('\'');
-                    if !val.is_empty() && !val.starts_with('[') {
-                        return root.join(val);
-                    }
-                }
-            }
-        }
-    }
-    root.join(".tui")
+    home_dir().join("cli-notes")
+}
+
+/// `$HOME` on unix, `%USERPROFILE%` on Windows, `.` as last resort.
+#[must_use]
+pub fn home_dir() -> PathBuf {
+    std::env::var_os("HOME")
+        .or_else(|| std::env::var_os("USERPROFILE"))
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from("."))
+}
+
+/// `<data>/notes` — markdown note directory.
+#[must_use]
+pub fn notes_dir(data: &Path) -> PathBuf {
+    data.join("notes")
+}
+
+/// `<data>/settings.json`.
+#[must_use]
+pub fn settings_path(data: &Path) -> PathBuf {
+    data.join("settings.json")
+}
+
+/// `<data>/exports` — CLI `export` output directory.
+#[must_use]
+pub fn exports_dir(data: &Path) -> PathBuf {
+    data.join("exports")
 }
