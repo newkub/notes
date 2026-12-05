@@ -30,3 +30,10 @@ serde_json = "1.0.150"
 # clipboard, which is core arboard.
 arboard = { version = "3.7", default-features = false }
 open = "5.4"
+# `serve` — minimal blocking HTTP server + markdown renderer.
+tiny_http = "0.12"
+pulldown-cmark = "0.12"
+# `lock`/`unlock` — passphrase encryption (scrypt + XChaCha20-Poly1305).
+age = "0.10"
+base64 = "0.22"
+rpassword = "7"

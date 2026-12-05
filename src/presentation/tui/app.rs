@@ -111,9 +111,7 @@ impl NotesApp {
             .iter()
             .filter(|n| {
                 n.0.to_lowercase().contains(&f)
-                    || std::fs::read_to_string(&n.1)
-                        .map(|c| c.to_lowercase().contains(&f))
-                        .unwrap_or(false)
+                    || self.uc.read(&n.1).to_lowercase().contains(&f)
             })
             .cloned()
             .collect()

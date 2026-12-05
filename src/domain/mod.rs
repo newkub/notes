@@ -1,5 +1,16 @@
 //! Domain layer — pure helpers shared by use cases. No I/O, no framework deps.
 
+pub mod frontmatter;
+
+/// First line of an encrypted ("locked") note file.
+pub const LOCK_MARKER: &str = "CLI-NOTES-LOCKED:v1";
+
+/// `true` when `content` is a locked note (marker line + base64 payload).
+#[must_use]
+pub fn is_locked_content(content: &str) -> bool {
+    content.lines().next().is_some_and(|l| l.trim() == LOCK_MARKER)
+}
+
 /// Human-readable byte size: `0 B`, `512 B`, `1.4 KB`, `2.0 MB`, ...
 #[must_use]
 pub fn format_size(bytes: u64) -> String {

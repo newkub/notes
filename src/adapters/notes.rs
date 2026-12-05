@@ -126,6 +126,20 @@ impl NotesOps for NoteStore {
     fn exists(&self, name: &str) -> bool {
         self.find(name).is_some()
     }
+    fn append(&self, path: &Path, text: &str) -> std::io::Result<()> {
+        use std::io::Write;
+        let mut f = std::fs::OpenOptions::new().create(true).append(true).open(path)?;
+        f.write_all(text.as_bytes())
+    }
+    fn read_bytes(&self, path: &Path) -> std::io::Result<Vec<u8>> {
+        std::fs::read(path)
+    }
+    fn write_bytes(&self, path: &Path, data: &[u8]) -> std::io::Result<()> {
+        if let Some(dir) = path.parent() {
+            std::fs::create_dir_all(dir)?;
+        }
+        std::fs::write(path, data)
+    }
 }
 
 /// Create a validated note name for `create` (used by the CLI).

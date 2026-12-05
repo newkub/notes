@@ -172,29 +172,13 @@ impl NotesApp {
         }
     }
 
-    /// Seed `# <name>` heading + optional `[templates]` body from
-    /// `<data-dir>/templates.toml` (`name = "content"` lines).
+    /// Seed template body (when one matches the note name) via the shared
+    /// `templates` resolver — `<data>/templates/<name>.md` then
+    /// `templates.toml [templates]`.
     fn apply_template(&self, name: &str, path: &PathBuf) {
-        let cfg = self.data_dir.join("templates.toml");
-        let Ok(text) = std::fs::read_to_string(&cfg) else {
-            return;
-        };
-        let mut in_t = false;
-        for line in text.lines() {
-            let t = line.trim();
-            if t.starts_with('[') {
-                in_t = t == "[templates]";
-                continue;
-            }
-            if in_t {
-                if let Some((k, v)) = t.split_once('=') {
-                    if k.trim() == name {
-                        let content = v.trim().trim_matches('"');
-                        let _ = std::fs::write(path, content);
-                        return;
-                    }
-                }
-            }
+        if let Some(content) = crate::application::templates::content_for(&self.data_dir, name)
+        {
+            let _ = self.uc.write(path, &content);
         }
     }
 

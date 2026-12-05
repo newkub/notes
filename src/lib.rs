@@ -1,10 +1,11 @@
 //! # `cli-notes`
 //!
 //! Standalone markdown-notes tool: interactive ratatui TUI (default) plus
-//! non-interactive subcommands (`list`/`new`/`read`/`search`/`delete`/
-//! `export`). Follows Clean Architecture: `domain` (pure helpers) →
-//! `application` (use cases + ports) → `adapters` (fs-backed stores) →
-//! `presentation` (TUI) / `cli` (binary arg parsing).
+//! non-interactive subcommands (`list`/`new`/`read`/`append`/`edit`/
+//! `search`/`delete`/`export`/`lock`/`unlock`/`serve`/`sync`). Follows Clean
+//! Architecture: `domain` (pure helpers) → `application` (use cases + ports)
+//! → `adapters` (fs-backed stores) → `presentation` (TUI, `serve`) /
+//! `cli` (binary arg parsing).
 //!
 //! [`ratatui`]: https://docs.rs/ratatui
 
