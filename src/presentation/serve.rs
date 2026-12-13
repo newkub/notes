@@ -10,7 +10,7 @@ use crate::adapters::notes::NoteStore;
 use crate::application::notes::NotesUseCase;
 use crate::domain::{frontmatter, is_locked_content};
 
-/// Default listen port for `cli-notes serve`.
+/// Default listen port for `notes serve`.
 pub const DEFAULT_PORT: u16 = 8080;
 
 /// Run the server until killed. Blocks forever.
@@ -18,7 +18,7 @@ pub fn run(data_dir: &Path, port: u16) -> Result<(), String> {
     let addr = format!("127.0.0.1:{port}");
     let server = tiny_http::Server::http(&addr)
         .map_err(|e| format!("cannot bind {addr}: {e}"))?;
-    eprintln!("cli-notes serving on http://{addr} (Ctrl+C to stop)");
+    eprintln!("notes serving on http://{addr} (Ctrl+C to stop)");
 
     let uc = NotesUseCase::new(NoteStore::load(data_dir));
     for req in server.incoming_requests() {
@@ -56,7 +56,7 @@ fn route(uc: &NotesUseCase<NoteStore>, path: &str) -> (u16, String) {
                         &note_name,
                         &format!(
                             "<p>🔒 <code>{}</code> is locked. Unlock it with \
-                             <code>cli-notes unlock {}</code>.</p>",
+                             <code>notes unlock {}</code>.</p>",
                             esc(&note_name),
                             esc(&note_name)
                         ),
@@ -98,7 +98,7 @@ fn index(uc: &NotesUseCase<NoteStore>) -> String {
     } else {
         format!("<ul>{items}</ul>")
     };
-    page("cli-notes", &body)
+    page("notes", &body)
 }
 
 /// Full HTML document wrapper.

@@ -33,9 +33,9 @@ impl NotesApp {
         }
     }
 
-    /// `cli-notes — <data-dir>` title line.
+    /// `notes — <data-dir>` title line.
     fn render_header(&self, area: Rect, frame: &mut Frame<'_>) {
-        let title = format!(" cli-notes · {} ", self.data_dir.display());
+        let title = format!(" notes · {} ", self.data_dir.display());
         let line = Line::from(vec![
             Span::styled(title, self.theme.primary_style()),
             Span::styled(

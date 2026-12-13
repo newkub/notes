@@ -1,4 +1,4 @@
-//! Non-interactive subcommands for `cli-notes`.
+//! Non-interactive subcommands for `notes`.
 //!
 //! All commands go through the `NotesOps` port (`NotesUseCase`) so the CLI
 //! and the TUI share the same storage layer. Command handlers live in
@@ -8,9 +8,9 @@ mod commands;
 
 use std::path::PathBuf;
 
-use cli_notes::adapters::notes::NoteStore;
-use cli_notes::application::notes::NotesUseCase;
-use cli_notes::application::paths;
+use notes::adapters::notes::NoteStore;
+use notes::application::notes::NotesUseCase;
+use notes::application::paths;
 
 /// Result of dispatching CLI args.
 pub enum Outcome {
@@ -187,18 +187,18 @@ pub fn dispatch(args: Vec<String>) -> Result<Outcome, String> {
             Ok(Outcome::Done)
         }
         other => Err(format!(
-            "unknown command '{other}' — try `cli-notes help`"
+            "unknown command '{other}' — try `notes help`"
         )),
     }
 }
 
 fn print_usage() {
     println!(
-        "cli-notes — markdown notes CLI + TUI\n\
+        "notes — markdown notes CLI + TUI\n\
          \n\
          USAGE:\n\
-         \x20   cli-notes [tui] [--data-dir <dir>]   interactive TUI (default)\n\
-         \x20   cli-notes <cmd> [args] [--json] [--data-dir <dir>]\n\
+         \x20   notes [tui] [--data-dir <dir>]   interactive TUI (default)\n\
+         \x20   notes <cmd> [args] [--json] [--data-dir <dir>]\n\
          \n\
          COMMANDS:\n\
          \x20   list [--tag t]           list notes (name, size)\n\
@@ -215,7 +215,7 @@ fn print_usage() {
          \x20   sync [--auto]            git add+commit+push the notes dir\n\
          \n\
          FLAGS:\n\
-         \x20   --data-dir <dir>         data dir (env CLI_NOTES_HOME, default ~/cli-notes)\n\
+         \x20   --data-dir <dir>         data dir (env NOTES_HOME, default ~/notes)\n\
          \x20   --json                   machine-readable output\n\
          \x20   --out <file>             export destination (export only)\n\
          \x20   --tag <tag>              filter by frontmatter tag (repeatable)\n\

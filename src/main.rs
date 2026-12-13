@@ -1,16 +1,16 @@
-//! `cli-notes` — dual-mode entry point.
+//! `notes` — dual-mode entry point.
 //!
-//! - `cli-notes` (no args) or `cli-notes tui` → interactive ratatui TUI.
-//! - `cli-notes <subcommand>` → non-interactive text/`--json` output.
+//! - `notes` (no args) or `notes tui` → interactive ratatui TUI.
+//! - `notes <subcommand>` → non-interactive text/`--json` output.
 //!
-//! Global flags: `--data-dir <path>` (or `CLI_NOTES_HOME` env, default
-//! `~/cli-notes`), `--json`.
+//! Global flags: `--data-dir <path>` (or `NOTES_HOME` env, default
+//! `~/notes`), `--json`.
 
 mod cli;
 
 use std::process::ExitCode;
 
-use cli_notes::presentation::tui;
+use notes::presentation::tui;
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
@@ -18,13 +18,13 @@ fn main() -> ExitCode {
         Ok(cli::Outcome::Interactive(dir)) => match tui::run(dir) {
             Ok(()) => ExitCode::SUCCESS,
             Err(e) => {
-                eprintln!("cli-notes: {e}");
+                eprintln!("notes: {e}");
                 ExitCode::FAILURE
             }
         },
         Ok(cli::Outcome::Done) => ExitCode::SUCCESS,
         Err(e) => {
-            eprintln!("cli-notes: {e}");
+            eprintln!("notes: {e}");
             ExitCode::from(2)
         }
     }

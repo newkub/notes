@@ -1,4 +1,4 @@
-# cli-notes
+# notes
 
 Standalone markdown notes CLI + TUI — ratatui interface, clean architecture, git-synced, optional encryption and HTML serving.
 
@@ -8,7 +8,7 @@ Standalone markdown notes CLI + TUI — ratatui interface, clean architecture, g
 
 Plain-markdown notes with tags, templates, encryption, and sync — from shell or TUI.
 
-`cli-notes` stores notes as `*.md` files with frontmatter tags in a data dir, offering one-shot CLI commands (`--json` output), an interactive ratatui TUI, passphrase encryption via age, git sync, and a minimal HTTP server that renders notes as HTML.
+`notes` stores notes as `*.md` files with frontmatter tags in a data dir, offering one-shot CLI commands (`--json` output), an interactive ratatui TUI, passphrase encryption via age, git sync, and a minimal HTTP server that renders notes as HTML.
 
 ## Features
 
@@ -17,7 +17,7 @@ The capability set of the crate.
 | Feature | Description | Concept | Principle |
 |---|---|---|---|
 | Markdown Notes | `notes/*.md` with frontmatter `tags:` | `domain::frontmatter` | Plain files, no database |
-| Dual Mode | Bare `cli-notes`/`tui` → ratatui TUI; subcommands → text/`--json` | `cli` dispatch | Same core, two surfaces |
+| Dual Mode | Bare `notes`/`tui` → ratatui TUI; subcommands → text/`--json` | `cli` dispatch | Same core, two surfaces |
 | Search | Ranked search across name/tag/heading/body | `application::notes` | Find without an index |
 | Templates | `--tpl <name>` from `<data>/templates/<name>.md` | `application::templates` | Reusable note shapes |
 | Encryption | `lock`/`unlock` via age (scrypt + XChaCha20-Poly1305) | `application::crypto` | Passphrase-protected notes |
@@ -32,7 +32,7 @@ argv ──► cli ──► application (notes · crypto · sync · templates �
               │        │ ports
               ▼        ▼
         domain     adapters (notes store · settings · paths)
-data dir: notes/*.md · templates/ · settings.json   (CLI_NOTES_HOME, default ~/cli-notes)
+data dir: notes/*.md · templates/ · settings.json   (NOTES_HOME, default ~/notes)
 ```
 
 ## Get Started
@@ -40,13 +40,13 @@ data dir: notes/*.md · templates/ · settings.json   (CLI_NOTES_HOME, default ~
 Prerequisites — Rust 1.70+ (`rustup`); git for `sync`; verify with `cargo --version`.
 
 ```bash
-git clone https://github.com/wrikka/cli-notes && cd cli-notes
+git clone https://github.com/wrikka/notes && cd notes
 cargo build --release
-./target/release/cli-notes new hello --tag ideas
-./target/release/cli-notes read hello
+./target/release/notes new hello --tag ideas
+./target/release/notes read hello
 ```
 
-Expected: a `hello.md` note created under `~/cli-notes/notes/` and printed back.
+Expected: a `hello.md` note created under `~/notes/notes/` and printed back.
 
 ## Usage
 
@@ -55,25 +55,25 @@ Subcommands for scripting; bare invocation for the TUI.
 ### TUI
 
 ```bash
-cli-notes          # interactive notes browser/editor
-cli-notes tui      # explicit
+notes          # interactive notes browser/editor
+notes tui      # explicit
 ```
 
 ### CLI
 
 ```bash
-cli-notes list [--tag t] [--json]
-cli-notes new <name> [--tag t]... [--tpl t]
-cli-notes read <name>
-cli-notes append <name> <text>
-cli-notes edit <name>                 # opens $EDITOR
-cli-notes search <query>
-cli-notes delete <name>
-cli-notes export <name> [--out f]
-cli-notes lock <name>                 # encrypt with a passphrase
-cli-notes unlock <name>               # decrypt
-cli-notes serve [--port N]            # HTML render, default :8080
-cli-notes sync [--auto]               # git add+commit+push the notes dir
+notes list [--tag t] [--json]
+notes new <name> [--tag t]... [--tpl t]
+notes read <name>
+notes append <name> <text>
+notes edit <name>                 # opens $EDITOR
+notes search <query>
+notes delete <name>
+notes export <name> [--out f]
+notes lock <name>                 # encrypt with a passphrase
+notes unlock <name>               # decrypt
+notes serve [--port N]            # HTML render, default :8080
+notes sync [--auto]               # git add+commit+push the notes dir
 ```
 
 ## Configuration
@@ -82,7 +82,7 @@ Data-dir layout and global flags.
 
 | Variable / file | Required | Purpose |
 |---|---|---|
-| `--data-dir <dir>` / `CLI_NOTES_HOME` | no | Data directory (default `~/cli-notes`) |
+| `--data-dir <dir>` / `NOTES_HOME` | no | Data directory (default `~/notes`) |
 | `<data>/notes/*.md` | — | Notes with frontmatter `tags:` |
 | `<data>/templates/<name>.md` | no | Templates for `new --tpl` |
 | `<data>/settings.json` | no | Key→value settings |
@@ -103,12 +103,12 @@ Agent-facing contract for contributors.
 
 Subcommands and flags.
 
-### `cli-notes <command>`
+### `notes <command>`
 
 | API | Option | Description |
 |---|---|---|
-| `cli-notes <command>` | `--` | `tui`, `list`, `new`, `read`, `append`, `edit`, `search`, `delete`, `export`, `lock`, `unlock`, `serve`, `sync`, `help` |
-| | `--data-dir <dir>` | Data dir (env `CLI_NOTES_HOME`, default `~/cli-notes`) |
+| `notes <command>` | `--` | `tui`, `list`, `new`, `read`, `append`, `edit`, `search`, `delete`, `export`, `lock`, `unlock`, `serve`, `sync`, `help` |
+| | `--data-dir <dir>` | Data dir (env `NOTES_HOME`, default `~/notes`) |
 | | `--json` | Machine-readable output (global) |
 | | `list --tag <t>` | List notes, optionally filtered by tag |
 | | `new <name>` | Create a note; `--tag` repeatable, `--tpl <name>` picks a template |
@@ -125,12 +125,12 @@ Documentation and project files.
 
 - `Cargo.toml` — crate metadata and dependencies
 - `src/cli.rs` — dispatch and canonical usage text
-- `src/application/paths.rs` — data-dir resolution (`--data-dir` > `CLI_NOTES_HOME` > `~/cli-notes`)
+- `src/application/paths.rs` — data-dir resolution (`--data-dir` > `NOTES_HOME` > `~/notes`)
 
 ## Development
 
 ```bash
-git clone https://github.com/wrikka/cli-notes && cd cli-notes
+git clone https://github.com/wrikka/notes && cd notes
 cargo check
 cargo test
 cargo clippy --all-targets

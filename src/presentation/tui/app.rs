@@ -28,7 +28,7 @@ pub enum Mode {
 /// A `(name, path, size)` note row.
 pub type NoteRow = (String, PathBuf, u64);
 
-/// The cli-notes application.
+/// The notes application.
 pub struct NotesApp {
     /// Notes use case over the `NotesOps` port.
     pub uc: NotesUseCase<NoteStore>,

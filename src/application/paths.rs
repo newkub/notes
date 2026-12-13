@@ -1,6 +1,6 @@
-//! Data-dir resolution — single source for where cli-notes stores state.
+//! Data-dir resolution — single source for where notes stores state.
 //!
-//! Priority: explicit `--data-dir` > `CLI_NOTES_HOME` env > `~/cli-notes`.
+//! Priority: explicit `--data-dir` > `NOTES_HOME` env > `~/notes`.
 //! Notes live in `<data-dir>/notes/*.md`, settings in
 //! `<data-dir>/settings.json`, exports in `<data-dir>/exports/`.
 
@@ -14,12 +14,12 @@ pub fn data_dir(flag: Option<&Path>) -> PathBuf {
             return d.to_path_buf();
         }
     }
-    if let Ok(d) = std::env::var("CLI_NOTES_HOME") {
+    if let Ok(d) = std::env::var("NOTES_HOME") {
         if !d.trim().is_empty() {
             return PathBuf::from(d);
         }
     }
-    home_dir().join("cli-notes")
+    home_dir().join("notes")
 }
 
 /// `$HOME` on unix, `%USERPROFILE%` on Windows, `.` as last resort.

@@ -1,4 +1,4 @@
-//! # `cli-notes`
+//! # `notes`
 //!
 //! Standalone markdown-notes tool: interactive ratatui TUI (default) plus
 //! non-interactive subcommands (`list`/`new`/`read`/`append`/`edit`/

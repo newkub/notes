@@ -2,10 +2,10 @@
 
 use std::path::{Path, PathBuf};
 
-use cli_notes::adapters::notes::NoteStore;
-use cli_notes::application::notes::NotesUseCase;
-use cli_notes::application::{crypto, paths, sync, templates};
-use cli_notes::presentation::serve;
+use notes::adapters::notes::NoteStore;
+use notes::application::notes::NotesUseCase;
+use notes::application::{crypto, paths, sync, templates};
+use notes::presentation::serve;
 use serde_json::{json, Value};
 
 /// Resolve `<name>` to a note row or return a usage-style error.
@@ -21,7 +21,7 @@ pub fn find_note(
 /// `true`-error when the note is locked (encrypted).
 fn ensure_unlocked(uc: &NotesUseCase<NoteStore>, path: &Path) -> Result<(), String> {
     if uc.is_locked(path) {
-        Err("note is locked — run `cli-notes unlock <name>` first".into())
+        Err("note is locked — run `notes unlock <name>` first".into())
     } else {
         Ok(())
     }
@@ -31,8 +31,8 @@ fn ensure_unlocked(uc: &NotesUseCase<NoteStore>, path: &Path) -> Result<(), Stri
 pub fn one_arg<'a>(args: &'a [String], usage: &str) -> Result<&'a str, String> {
     match args {
         [name] => Ok(name.as_str()),
-        [] => Err(format!("missing argument — usage: cli-notes {usage}")),
-        _ => Err(format!("too many arguments — usage: cli-notes {usage}")),
+        [] => Err(format!("missing argument — usage: notes {usage}")),
+        _ => Err(format!("too many arguments — usage: notes {usage}")),
     }
 }
 
@@ -40,7 +40,7 @@ fn no_args(args: &[String], usage: &str) -> Result<(), String> {
     if args.is_empty() {
         Ok(())
     } else {
-        Err(format!("unexpected argument '{}' — usage: cli-notes {usage}", args[0]))
+        Err(format!("unexpected argument '{}' — usage: notes {usage}", args[0]))
     }
 }
 
@@ -85,7 +85,7 @@ pub fn cmd_list(
         } else {
             format!("\t[{}]", tag.join(", "))
         };
-        println!("{name}\t{}{}", cli_notes::domain::format_size(*size), suffix);
+        println!("{name}\t{}{}", notes::domain::format_size(*size), suffix);
     }
     Ok(())
 }
@@ -100,7 +100,7 @@ pub fn cmd_new(
     json: bool,
 ) -> Result<(), String> {
     let valid =
-        cli_notes::application::validate::name(name).map_err(|e| format!("{e}: {name}"))?;
+        notes::application::validate::name(name).map_err(|e| format!("{e}: {name}"))?;
     if uc.exists(&valid) {
         return Err(format!("note already exists: {valid}"));
     }
@@ -167,12 +167,12 @@ pub fn cmd_append(
         [name, rest @ ..] => {
             if rest.is_empty() {
                 return Err(format!(
-                    "missing text — usage: cli-notes append {name} <text>"
+                    "missing text — usage: notes append {name} <text>"
                 ));
             }
             (name.as_str(), rest.join(" "))
         }
-        [] => return Err("missing arguments — usage: cli-notes append <name> <text>".into()),
+        [] => return Err("missing arguments — usage: notes append <name> <text>".into()),
     };
     let (_, path) = find_note(uc, name)?;
     ensure_unlocked(uc, &path)?;

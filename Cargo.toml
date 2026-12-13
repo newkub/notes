@@ -1,22 +1,22 @@
 [package]
-name = "cli-notes"
+name = "notes"
 description = "Standalone markdown notes CLI + TUI (ratatui, clean arch)"
 edition = "2021"
 version = "0.1.0"
 authors = ["Wrikka Team"]
 license = "MIT"
-repository = "https://github.com/wrikka/cli-notes"
-homepage = "https://github.com/wrikka/cli-notes"
+repository = "https://github.com/wrikka/notes"
+homepage = "https://github.com/wrikka/notes"
 rust-version = "1.70"
-keywords = ["cli-notes", "notes", "markdown", "ratatui", "terminal"]
+keywords = ["notes", "markdown", "ratatui", "terminal"]
 categories = ["command-line-utilities"]
 
 [lib]
-name = "cli_notes"
+name = "notes"
 path = "src/lib.rs"
 
 [[bin]]
-name = "cli-notes"
+name = "notes"
 path = "src/main.rs"
 
 [dependencies]
