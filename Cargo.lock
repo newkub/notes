@@ -1303,7 +1303,6 @@ dependencies = [
  "ratatui",
  "ratatui-ui",
  "rpassword",
- "serde",
  "serde_json",
  "thiserror 2.0.21",
  "tiny_http",
