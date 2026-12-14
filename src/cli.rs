@@ -186,6 +186,10 @@ pub fn dispatch(args: Vec<String>) -> Result<Outcome, String> {
             commands::cmd_sync(&dir, a.auto, a.json)?;
             Ok(Outcome::Done)
         }
+        "mcp" => {
+            notes::mcp::serve()?;
+            Ok(Outcome::Done)
+        }
         other => Err(format!(
             "unknown command '{other}' — try `notes help`"
         )),
